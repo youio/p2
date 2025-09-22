@@ -1,6 +1,18 @@
 #include "CollisionChecking.h"
 #include "RTP.h"
 
+#include <memory>
+#include <ompl/base/spaces/DubinsStateSpace.h>
+#include <ompl/base/spaces/ReedsSheppStateSpace.h>
+#include <ompl/base/spaces/TrochoidStateSpace.h>
+#include <ompl/base/ScopedState.h>
+#include <ompl/geometric/SimpleSetup.h>
+#include <boost/program_options.hpp>
+
+
+namespace ob = ompl::base;
+namespace namespace og = ompl::geometric;
+
 void planPoint(const std::vector<Rectangle> & obstacles )
 {
     // TODO: Plan for a point robot in the plane. 
@@ -9,6 +21,34 @@ void planPoint(const std::vector<Rectangle> & obstacles )
 void planBox(const std::vector<Rectangle> &  obstacles)
 {
     // TODO: Plan for a square_box that rotates and translates in the plane.
+    auto space(std::make_shared<ob::SE2StateSpace>());
+
+    // Set bounds for the space
+    ob::RealVectorBounds bounds(3);
+    bounds.setLow(0);
+    bounds.setHigh(5);
+    space->setBounds(bounds);
+
+    // Create state information variable
+    auto si(std::make_shared<ob::SpaceInformation>(space));
+
+    si->setStateValidityChecker([isValidSquare, obstacles, bounds](const ob::State *state){
+        // Extract expected information from abstract state object
+        const auto *se2state = state->as<ob::SE2StateSpace::StateType>();
+        const auto *pos = se2state->as<ob::RealVectorStateSpace::StateType>(0);
+        const auto *rot = se2state->as<ob::SO2StateSpace::StateType>(1);
+
+        double x = *pos[0];
+        double y = *pos[1];
+        double theta = *rot;
+        const double sideLen = 0.2;
+
+        // Plug information into square validity checker
+        return isValidSquare(x, y, theta, sideLen, obstacles, bounds.getHigh, bounds.getLow);
+
+    });
+
+
 }
 
 void makeEnvironment1(std::vector<Rectangle> &  obstacles )
