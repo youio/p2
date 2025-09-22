@@ -26,7 +26,7 @@ bool isValidSquare(double x, double y, double theta, double sideLength, const st
                   0, 0, 1;
 
     double l = sideLength/2;
-    double square_vertices[4][2] = {{x-l,y-s},{x+l, y-l},{x-l,y+l},{x+l, y+l}};
+    double square_vertices[4][2] = {{x-l,y-l},{x+l, y-l},{x-l,y+l},{x+l, y+l}};
     
     for(int i =0; i< 4; i++){
         Eigen::Vector3d p_hom = {square_vertices[i][0], square_vertices[i][1], 1};
@@ -37,7 +37,7 @@ bool isValidSquare(double x, double y, double theta, double sideLength, const st
 
         if(!isValidPoint(x, y, obstacles))
             return false;
-        if(x >= hbound || x <= 0 || y >= hbound || y <= 0)
+        if(x >= hbound || x <= lbound || y >= hbound || y <= lbound)
             return false;
     }
 

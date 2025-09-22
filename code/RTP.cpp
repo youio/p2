@@ -63,7 +63,7 @@ ompl::base::PlannerStatus RTP::solve(const base::PlannerTerminationCondition &pt
         all_motion.push_back(motion); 
     }
 
-    if (allm_motion.size() == 0)
+    if (all_motion.size() == 0)
     {
         OMPL_ERROR("%s: There are no valid initial states!", getName().c_str());
         return base::PlannerStatus::INVALID_START;
