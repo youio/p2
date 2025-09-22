@@ -7,18 +7,14 @@ using namespace ompl::geometric;
 
 
 
-RTP::RTP(const base::SpaceInformationPtr &si, bool addIntermediateStates)
-: base::Planner(si, addIntermediateStates ? "RTPintermediate" : "RTP")
+RTP::RTP(const base::SpaceInformationPtr &si)
+: base::Planner(si, "RTP")
 {
     specs_.approximateSolutions = true;
     specs_.directed = true;
 
     Planner::declareParam<double>("range", this, &RTP::setRange, &RTP::getRange, "0.:1.:10000.");
     Planner::declareParam<double>("goal_bias", this, &RTP::setGoalBias, &RTP::getGoalBias, "0.:.05:1.");
-    Planner::declareParam<bool>("intermediate_states", this, &RTP::setIntermediateStates, &RTP::getIntermediateStates,
-                                "0,1");
-
-    addIntermediateStates_ = addIntermediateStates;
 }
 
 RTP::~RTP()
@@ -38,7 +34,6 @@ void RTP::setup()
 {
     Planner::setup();
     tools::SelfConfig sc(si_, getName());
-    sc.configurePlannerRange(maxDistance_);
 
 }
 
@@ -65,10 +60,10 @@ ompl::base::PlannerStatus RTP::solve(const base::PlannerTerminationCondition &pt
     {
         auto *motion = new Motion(si_);
         si_->copyState(motion->state, st);
-        nn_->add(motion); 
+        all_motion.push_back(motion); 
     }
 
-    if (nn_->size() == 0)
+    if (allm_motion.size() == 0)
     {
         OMPL_ERROR("%s: There are no valid initial states!", getName().c_str());
         return base::PlannerStatus::INVALID_START;
@@ -77,7 +72,7 @@ ompl::base::PlannerStatus RTP::solve(const base::PlannerTerminationCondition &pt
     if (!sampler_)
         sampler_ = si_->allocStateSampler();
 
-    OMPL_INFORM("%s: Starting planning with %u states already in datastructure", getName().c_str(), nn_->size());
+    OMPL_INFORM("%s: Starting planning with %u states already in datastructure", getName().c_str(), all_motion.size());
 
     Motion *solution = nullptr;
     Motion *approxsol = nullptr;
@@ -98,21 +93,13 @@ ompl::base::PlannerStatus RTP::solve(const base::PlannerTerminationCondition &pt
         Motion *nmotion = all_motion[rng_.uniformInt(0, all_motion.size()-1)]
         base::State *dstate = rstate;
 
-        /* find state to add */
-        double d = si_->distance(nmotion->state, rstate);
-        if (d > maxDistance_)
-        {
-            si_->getStateSpace()->interpolate(nmotion->state, rstate, maxDistance_ / d, xstate);
-            dstate = xstate;
-        }
-
         if (si_->checkMotion(nmotion->state, dstate))
         {
             
             auto *motion = new Motion(si_);
             si_->copyState(motion->state, dstate);
             motion->parent = nmotion;
-
+            all_motion.push_back(motion);
             nmotion = motion;
             
             double dist = 0.0;

@@ -28,36 +28,6 @@ namespace ompl
                 return goalBias_;
             }
 
-            bool getIntermediateStates() const
-            {
-                return addIntermediateStates_;
-            }
-
-            void setIntermediateStates(bool addIntermediateStates)
-            {
-                addIntermediateStates_ = addIntermediateStates;
-            }
-
-            void setRange(double distance)
-            {
-                maxDistance_ = distance;
-            }
-
-            double getRange() const
-            {
-                return maxDistance_;
-            }
-
-            template <template <typename T> class NN>
-            void setNearestNeighbors()
-            {
-                if (nn_ && nn_->size() != 0)
-                    OMPL_WARN("Calling setNearestNeighbors will clear all states.");
-                clear();
-                nn_ = std::make_shared<NN<Motion *>>();
-                setup();
-            }
-
             void setup() override;
 
         protected:
@@ -87,10 +57,6 @@ namespace ompl
             base::StateSamplerPtr sampler_;
 
             double goalBias_{.05};
-
-            double maxDistance_{0.};
-
-            bool addIntermediateStates_;
 
             RNG rng_;
 
